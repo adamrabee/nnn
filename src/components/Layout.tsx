@@ -1,15 +1,24 @@
+import { BarChart3, BookOpen, Gamepad2, LayoutDashboard, Menu, Plus, Wrench } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { sound } from '../audio/sound'
 import { useStore } from '../state/store'
-import { A11yPanel } from './A11yPanel'
-import { SoundCaptions } from './common'
+import { Brand, SubjectTile } from '../ui/kit'
+
+const NAV = [
+  { to: '/', label: 'الرئيسية', icon: LayoutDashboard, end: true },
+  { to: '/library', label: 'مكتبتي التعليمية', icon: BookOpen },
+  { to: '/games-library', label: 'مكتبة الألعاب', icon: Gamepad2 },
+  { to: '/tools', label: 'أدوات الفصل', icon: Wrench },
+  { to: '/results', label: 'النتائج والتقارير', icon: BarChart3 },
+]
 
 export function Layout() {
-  const [panel, setPanel] = useState(false)
-  const { bundle } = useStore()
+  const { bundle, setBundle } = useStore()
   const loc = useLocation()
-  const playing = loc.pathname.startsWith('/play')
+  const nav = useNavigate()
+  const [open, setOpen] = useState(false)
+  const immersive = loc.pathname.startsWith('/play') || loc.pathname.startsWith('/end')
 
   useEffect(() => {
     // Audio may only start after the first interaction.
@@ -24,40 +33,66 @@ export function Layout() {
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    setPanel(false)
+    setOpen(false)
   }, [loc.pathname])
 
+  if (immersive)
+    return (
+      <div className="app app-playing">
+        <main id="main" tabIndex={-1}>
+          <Outlet />
+        </main>
+      </div>
+    )
+
+  const createLesson = () => {
+    setBundle(null)
+    nav('/create')
+  }
+
   return (
-    <div className={`app ${playing ? 'app-playing' : ''}`}>
+    <div className="app shell">
       <a href="#main" className="skip-link">
         انتقل إلى المحتوى
       </a>
-      {!playing && (
-        <header className="topbar">
-          <NavLink to="/" className="brand" aria-label="الصفحة الرئيسية — ملعب الدروس">
-            <span className="brand-mark" aria-hidden>
-              🎲
-            </span>
-            <span>
-              ملعب الدروس <small>تعلّم باللعب</small>
-            </span>
-          </NavLink>
-          <nav aria-label="التنقل الرئيسي" className="nav">
-            <NavLink to="/lesson">ابدأ درسًا</NavLink>
-            {bundle && <NavLink to="/games">ألعاب الدرس</NavLink>}
-            <NavLink to="/library">مكتبة الألعاب</NavLink>
-            <NavLink to="/privacy">الخصوصية</NavLink>
-          </nav>
-          <button type="button" className="btn btn-soft a11y-toggle" onClick={() => setPanel(true)} aria-expanded={panel} aria-controls="a11y-panel">
-            ♿ إمكانية الوصول
-          </button>
-        </header>
-      )}
-      <main id="main" tabIndex={-1}>
-        <Outlet context={{ openA11y: () => setPanel(true) }} />
+      <div className="mobile-bar">
+        <Brand />
+        <button type="button" className="btn-icon btn" onClick={() => setOpen(true)} aria-label="القائمة" aria-expanded={open}>
+          <Menu size={22} />
+        </button>
+      </div>
+      {open && <div className="sidebar-backdrop" onClick={() => setOpen(false)} />}
+      <aside className={`sidebar ${open ? 'open' : ''}`} aria-label="التنقل الرئيسي">
+        <Brand />
+        <button type="button" className="btn btn-primary create-cta" onClick={createLesson}>
+          <Plus size={19} /> إنشاء درس جديد
+        </button>
+        <nav className="nav-f">
+          {NAV.map(({ to, label, icon: Icon, end }) => (
+            <NavLink key={to} to={to} end={end}>
+              <Icon size={20} /> {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-foot">
+          {bundle && (
+            <Link to="/games" className="current-lesson">
+              <SubjectTile subject={bundle.lesson.subject} />
+              <span>
+                <small>الدرس المفتوح</small>
+                <strong>{bundle.lesson.title}</strong>
+              </span>
+            </Link>
+          )}
+          <div className="sidebar-links">
+            <Link to="/privacy">الخصوصية</Link>
+            <Link to="/teacher">المزامنة</Link>
+          </div>
+        </div>
+      </aside>
+      <main id="main" className="content" tabIndex={-1}>
+        <Outlet />
       </main>
-      {panel && <A11yPanel onClose={() => setPanel(false)} />}
-      <SoundCaptions />
     </div>
   )
 }

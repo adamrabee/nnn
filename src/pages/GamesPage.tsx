@@ -1,190 +1,179 @@
-import { Link, Navigate } from 'react-router-dom'
-import { structureLabel, suggestGames } from '../engine/catalog'
+import { FilePenLine, ListChecks, Play, Settings2, Sparkles } from 'lucide-react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { sound } from '../audio/sound'
+import { SaveToLibrary } from '../components/SaveToLibrary'
 import { pickTheme } from '../engine/adventure'
+import { structureLabel, suggestGames, type GameDef } from '../engine/catalog'
+import type { GeneratedContent } from '../engine/types'
+import { makeTeams } from '../games/teams'
 import { useStore } from '../state/store'
+import { F_CATEGORIES, GAME_VISUAL, GameBadge, STRUCTURE_ACTIVITY, SubjectTile } from '../ui/kit'
+
+/** One-tap start with classroom defaults (2 teams, all levels, no timer). */
+export function quickConfig(game: GameDef, content: GeneratedContent) {
+  const coop = game.category === 'adventure'
+  const mode = coop ? ('cooperative' as const) : ('teams' as const)
+  const count = game.available(content).count
+  return {
+    gameId: game.id,
+    mode,
+    teams: makeTeams(mode, 2),
+    difficulty: 'all' as const,
+    rounds: game.id === 'escape-room' ? 5 : Math.max(1, Math.min(8, count)),
+    timerSeconds: null,
+  }
+}
 
 export function GamesPage() {
-  const { bundle } = useStore()
-  if (!bundle) return <Navigate to="/lesson" replace />
+  const { bundle, setSession } = useStore()
+  const nav = useNavigate()
+  if (!bundle) return <Navigate to="/" replace />
   const { lesson, analysis: a, content: c, aiNotes } = bundle
   const suggestions = suggestGames(a, c)
-  const okCount = suggestions.filter((s) => s.ok).length
+  const ok = suggestions.filter((s) => s.ok)
+  const off = suggestions.filter((s) => !s.ok)
   const theme = pickTheme(lesson)
+
+  const play = (g: GameDef) => {
+    sound.unlock()
+    sound.play('whoosh')
+    if (g.id === 'wheel') return nav('/wheel')
+    setSession(quickConfig(g, c))
+    nav('/play')
+  }
+
+  const top = ok.slice(0, 5)
+
+  const card = (g: GameDef, rank?: number) => {
+    const v = GAME_VISUAL[g.id]
+    return (
+      <article key={g.id} className="gcard" style={{ ['--g' as string]: v.color }}>
+        <div className="gcard-art" style={{ height: 88 }}>
+          <span className="gcard-badge">
+            <GameBadge id={g.id} />
+          </span>
+          {rank !== undefined && <span className="gcard-cat">الأنسب #{rank + 1}</span>}
+        </div>
+        <div className="gcard-b">
+          <h3>{g.name}</h3>
+          <p>{g.id === 'escape-room' ? `قصة «${theme.title}» — ${g.tagline}` : g.tagline}</p>
+        </div>
+        <div className="gcard-f">
+          {g.id !== 'wheel' && (
+            <Link to={`/setup/${g.id}`} className="btn btn-soft" aria-label={`إعدادات ${g.name}`}>
+              <Settings2 size={17} /> إعداد
+            </Link>
+          )}
+          <button type="button" className="btn btn-primary" onClick={() => play(g)}>
+            <Play size={17} /> العب
+          </button>
+        </div>
+      </article>
+    )
+  }
 
   return (
     <div className="page games-page">
-      <div className="page-head">
-        <div>
+      <section className="hub-head">
+        <SubjectTile subject={lesson.subject} large />
+        <div className="grow">
           <p className="eyebrow">
             {lesson.subject} · {lesson.grade}
           </p>
-          <h1>🎮 ألعاب درس «{lesson.title}»</h1>
-          <p className="lead">
-            وجدنا {okCount} ألعاب مناسبة لهذا الدرس. اختر لعبة لإعدادها، أو راجع الأسئلة وعدّلها أولًا.
-          </p>
+          <h1>{lesson.title}</h1>
+          <div className="gcard-tags">
+            <span className="f-badge teal">{ok.length} لعبة جاهزة</span>
+            {a.structure.map((st) => (
+              <span key={st} className="f-badge">
+                {STRUCTURE_ACTIVITY[st]}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="row">
+        <div className="ph-actions">
+          <SaveToLibrary />
           <Link to="/review" className="btn btn-soft">
-            ✏️ مراجعة وتعديل المحتوى
+            <ListChecks size={18} /> الأسئلة
           </Link>
-          <Link to="/lesson" className="btn btn-ghost">
-            تعديل الدرس
+          <Link to="/create" className="btn btn-ghost">
+            <FilePenLine size={18} /> النص
           </Link>
         </div>
-      </div>
+      </section>
 
-      <div className={`badge-line ${c.generatedBy === 'ai' ? 'ai' : 'local'}`}>
-        {c.generatedBy === 'ai' ? '✨ أُنشئ بالذكاء الاصطناعي ثم تم التحقق منه مقابل نص الدرس' : '🔒 أُنشئ محليًا داخل المتصفح بقواعد محددة — لم يُرسل أي نص خارج جهازك'}
-      </div>
-      {aiNotes.length > 0 && (
-        <ul className="notes">
-          {aiNotes.map((n, i) => (
-            <li key={i}>⚠️ {n}</li>
-          ))}
-        </ul>
+      {aiNotes.length > 0 && <p className="note">{aiNotes.join(' ')}</p>}
+
+      <section className="sec">
+        <div className="sec-h">
+          <h2>
+            <Sparkles size={20} /> الأنسب لهذا الدرس
+          </h2>
+        </div>
+        <div className="ggrid">{top.map((s, i) => card(s.game, i))}</div>
+      </section>
+
+      {F_CATEGORIES.map((cat) => {
+        const list = ok.slice(5).filter((s) => GAME_VISUAL[s.game.id].cat === cat.id)
+        if (!list.length) return null
+        return (
+          <section key={cat.id} className="sec">
+            <div className="sec-h">
+              <h2>
+                {cat.label} <span className="count">{list.length}</span>
+              </h2>
+            </div>
+            <div className="ggrid">{list.map((s) => card(s.game))}</div>
+          </section>
+        )
+      })}
+
+      {off.length > 0 && (
+        <details className="sec details">
+          <summary>ألعاب غير متاحة لهذا الدرس ({off.length})</summary>
+          <ul>
+            {off.map((s) => (
+              <li key={s.game.id}>
+                <strong>{s.game.name}</strong>: {s.reason}
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
 
-      <section className="section">
-        <h2>الألعاب المقترحة</h2>
-        <div className="suggest-grid">
-          {suggestions.map((s, i) => (
-            <article key={s.game.id} className={`suggest-card ${s.ok ? '' : 'unavailable'}`} style={{ ['--g' as string]: s.game.color }}>
-              <div className="suggest-top">
-                <span className="suggest-icon" aria-hidden>
-                  {s.game.icon}
-                </span>
-                {s.ok && i < 3 && <span className="badge badge-best">⭐ مناسبة جدًا</span>}
-              </div>
-              <h3>{s.game.name}</h3>
-              <p>{s.game.id === 'escape-room' && s.ok ? `«${theme.title}» — ${s.game.tagline}` : s.game.tagline}</p>
-              {s.ok ? (
-                <>
-                  <p className="muted small">{s.why}</p>
-                  <Link to={`/setup/${s.game.id}`} className="btn btn-primary">
-                    إعداد اللعبة ←
-                  </Link>
-                </>
-              ) : (
-                <p className="unavail-reason">
-                  <strong>غير متاحة لهذا الدرس:</strong> {s.reason} أضف إلى الدرس محتوى من هذا النوع لتفعيلها.
-                </p>
-              )}
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="section">
-        <h2>🔍 تحليل الدرس</h2>
+      <details className="sec details">
+        <summary>تحليل الدرس</summary>
         <div className="chip-list">
-          {a.structure.map((s) => (
-            <span key={s} className="chip">
-              {structureLabel(s)}
+          {a.structure.map((st) => (
+            <span key={st} className="chip">
+              {structureLabel(st)}
             </span>
           ))}
-          <span className="chip chip-muted">
-            {a.stats.words} كلمة · {a.stats.sentences} جملة
+          <span className="chip">
+            {a.stats.words} كلمة · {a.stats.sentences} جملة · {c.generatedBy === 'ai' ? 'مولّد بالذكاء الاصطناعي' : 'مولّد محليًا'}
           </span>
         </div>
-        <div className="analysis-grid">
-          <div className="card">
-            <h3>🎯 الأهداف التعليمية</h3>
-            <ul>{a.objectives.length ? a.objectives.map((o, i) => <li key={i}>{o}</li>) : <li className="muted">لم نتمكن من تحديد أهداف واضحة.</li>}</ul>
+        <div className="analysis-f">
+          <div className="ablock">
+            <h3>الأهداف التعليمية</h3>
+            <ul>{a.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>
           </div>
-          <div className="card">
-            <h3>📖 المفاهيم والتعريفات ({a.concepts.length})</h3>
-            {a.concepts.length ? (
-              <dl className="defs">
-                {a.concepts.map((cpt) => (
-                  <div key={cpt.id}>
-                    <dt>{cpt.term}</dt>
-                    <dd>{cpt.definition}</dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
-              <p className="muted">لا توجد تعريفات واضحة. اكتب التعريفات بصيغة «المصطلح هو …».</p>
-            )}
-          </div>
-          <div className="card">
-            <h3>🏷️ المصطلحات</h3>
-            <div className="chip-list">
-              {a.terms.map((t) => (
-                <span key={t} className="chip">
-                  {t}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="card">
-            <h3>🔢 التسلسلات والمراحل</h3>
-            {a.sequences.length ? (
-              a.sequences.map((s) => (
-                <div key={s.id}>
-                  <strong>{s.title}</strong>
-                  <p>{s.steps.join(' ← ')}</p>
+          <div className="ablock">
+            <h3>المفاهيم ({a.concepts.length})</h3>
+            <dl>
+              {a.concepts.map((cpt) => (
+                <div key={cpt.id}>
+                  <dt>{cpt.term}</dt>
+                  <dd>{cpt.definition}</dd>
                 </div>
-              ))
-            ) : (
-              <p className="muted">لا توجد مراحل مرتبة في الدرس.</p>
-            )}
-            {a.classifications.length > 0 && (
-              <>
-                <h3>🗂️ التصنيفات</h3>
-                {a.classifications.map((g) => (
-                  <p key={g.id}>
-                    <strong>{g.group}:</strong> {g.items.join('، ')}
-                  </p>
-                ))}
-              </>
-            )}
-          </div>
-          <div className="card">
-            <h3>⭐ أهم المعلومات</h3>
-            <ul>
-              {a.keyPoints.map((k, i) => (
-                <li key={i}>{k}</li>
               ))}
-            </ul>
+            </dl>
           </div>
-          <div className="card">
-            <h3>🔗 العلاقات بين المعلومات</h3>
-            {a.relations.length ? (
-              <ul>
-                {a.relations.slice(0, 10).map((r, i) => (
-                  <li key={i}>
-                    {r.from} <span className="muted">{r.label}</span> {r.to}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="muted">لم نجد علاقات واضحة.</p>
-            )}
-            {a.needsExplanation.length > 0 && (
-              <>
-                <h3>💡 تحتاج إلى شرح إضافي</h3>
-                <ul>
-                  {a.needsExplanation.map((n, i) => (
-                    <li key={i}>{n}</li>
-                  ))}
-                </ul>
-              </>
-            )}
-          </div>
-          <div className="card">
-            <h3>📊 المحتوى المولّد</h3>
-            <ul className="counts">
-              <li>أسئلة اختيار من متعدد: {c.mcq.length}</li>
-              <li>عبارات صح أم خطأ: {c.trueFalse.length}</li>
-              <li>جمل «اكتشف الخطأ»: {c.mistakes.length}</li>
-              <li>كلمات مبعثرة: {c.scramble.length}</li>
-              <li>أزواج مطابقة: {c.pairs.length}</li>
-              <li>تسلسلات: {c.sequences.length}</li>
-            </ul>
-            <p className="muted small">الأسئلة موزعة على ثلاثة مستويات: سهل، متوسط، صعب.</p>
+          <div className="ablock">
+            <h3>أهم المعلومات</h3>
+            <ul>{a.keyPoints.map((k, i) => <li key={i}>{k}</li>)}</ul>
           </div>
         </div>
-      </section>
+      </details>
     </div>
   )
 }

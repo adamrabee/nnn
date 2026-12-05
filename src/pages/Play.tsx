@@ -1,3 +1,4 @@
+import { Dices, Flag, Maximize, Menu, Minimize, Music, Play as PlayIcon, RotateCcw, Settings2, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { sound } from '../audio/sound'
@@ -7,7 +8,9 @@ import { GameRunner, type Progress } from '../games/games'
 import { GameSessionProvider, useGame } from '../games/session'
 import { MODE_INFO } from '../games/teams'
 import { useA11y } from '../state/a11y'
+import { recordSession } from '../lib/history'
 import { useStore } from '../state/store'
+import { GAME_VISUAL, GameBadge } from '../ui/kit'
 
 export function Play() {
   const { session, bundle } = useStore()
@@ -103,9 +106,20 @@ function PlayScreen() {
 
   const finish = useCallback(() => {
     setLastRun({ teams: api.teams, results: api.results })
+    recordSession({
+      lessonId: bundle!.lesson.id,
+      lessonTitle: bundle!.lesson.title,
+      subject: bundle!.lesson.subject,
+      gameId: game.id,
+      gameName: game.name,
+      mode: session!.mode,
+      teams: api.teams.map((t) => ({ name: t.name, color: t.color, score: t.score, stars: t.stars })),
+      correct: api.results.filter((r) => r.correct).length,
+      total: api.results.length,
+    })
     sound.play('win')
     nav('/end')
-  }, [api.teams, api.results, nav, setLastRun])
+  }, [api.teams, api.results, nav, setLastRun, bundle, game, session])
 
   const restart = () => {
     api.resetScores()
@@ -119,7 +133,7 @@ function PlayScreen() {
       <header className="play-bar">
         <div className="play-title">
           <span className="play-icon" aria-hidden>
-            {game.icon}
+            <GameBadge id={game.id} size={30} />
           </span>
           <div>
             <strong>{game.name}</strong>
@@ -143,20 +157,20 @@ function PlayScreen() {
         <div className="play-tools">
           {session!.mode === 'random-team' && phase === 'play' && (
             <button type="button" className="btn btn-soft btn-sm" onClick={api.pickRandomTeam} disabled={api.rolling}>
-              🎲 اختر فريقًا
+              <Dices size={18} /> اختر فريقًا
             </button>
           )}
           <button type="button" className={`btn btn-icon ${flags.effects ? '' : 'off'}`} onClick={() => setFlag('effects', !flags.effects)} aria-label={flags.effects ? 'كتم المؤثرات الصوتية' : 'تشغيل المؤثرات الصوتية'} aria-pressed={flags.effects}>
-            {flags.effects ? '🔊' : '🔇'}
+            {flags.effects ? <Volume2 size={20} /> : <VolumeX size={20} />}
           </button>
           <button type="button" className={`btn btn-icon ${flags.music ? '' : 'off'}`} onClick={() => setFlag('music', !flags.music)} aria-label={flags.music ? 'إيقاف الموسيقى' : 'تشغيل الموسيقى'} aria-pressed={flags.music} disabled={flags.calm}>
-            🎵
+            <Music size={20} />
           </button>
           <button type="button" className="btn btn-icon" onClick={toggleFull} aria-label={full ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}>
-            {full ? '🗗' : '⛶'}
+            {full ? <Minimize size={20} /> : <Maximize size={20} />}
           </button>
           <button type="button" className="btn btn-soft btn-sm" onClick={() => setConfirmExit(true)}>
-            ☰ القائمة
+            <Menu size={18} /> القائمة
           </button>
         </div>
       </header>
@@ -186,16 +200,16 @@ function PlayScreen() {
             <h2>قائمة اللعبة</h2>
             <div className="modal-actions">
               <button type="button" className="btn btn-primary" autoFocus onClick={() => setConfirmExit(false)}>
-                ▶ متابعة اللعب
+                <PlayIcon size={18} /> متابعة اللعب
               </button>
               <button type="button" className="btn btn-soft" onClick={restart}>
-                ↺ إعادة اللعبة وتصفير النقاط
+                <RotateCcw size={18} /> إعادة اللعبة وتصفير النقاط
               </button>
               <button type="button" className="btn btn-soft" onClick={finish}>
-                🏁 إنهاء الآن وعرض النتائج
+                <Flag size={18} /> إنهاء الآن وعرض النتائج
               </button>
               <button type="button" className="btn btn-ghost" onClick={() => nav(`/setup/${game.id}`)}>
-                ⚙️ العودة إلى الإعداد (تُحذف النقاط)
+                <Settings2 size={18} /> العودة إلى الإعداد (تُحذف النقاط)
               </button>
             </div>
             <p className="muted small">اختصارات: F ملء الشاشة · M كتم الصوت · 1–4 اختيار الإجابة · H تلميح · Esc القائمة</p>
@@ -214,7 +228,9 @@ function HowTo({ onStart }: { onStart: () => void }) {
   return (
     <div className="howto">
       <span className="howto-icon" aria-hidden>
-        {game.icon}
+        <span className="howto-badge" style={{ background: GAME_VISUAL[game.id].color }}>
+          <GameBadge id={game.id} size={44} />
+        </span>
       </span>
       <h1>{game.name}</h1>
       <p className="lead">{game.tagline}</p>
@@ -237,7 +253,7 @@ function HowTo({ onStart }: { onStart: () => void }) {
         </div>
       )}
       <button type="button" className="btn btn-primary btn-xl" autoFocus onClick={onStart}>
-        ابدؤوا! ▶
+        <PlayIcon size={20} /> ابدؤوا!
       </button>
     </div>
   )

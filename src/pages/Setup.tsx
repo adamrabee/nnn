@@ -1,17 +1,22 @@
+import { Dices, Handshake, School, Swords, User, Users, type LucideIcon, Play } from 'lucide-react'
+import { GAME_VISUAL, GameBadge } from '../ui/kit'
+import type { CompetitionMode as CM } from '../engine/types'
+
+const MODE_ICON: Record<CM, LucideIcon> = { teams: Users, pvp: Swords, 'whole-class': School, cooperative: Handshake, 'teacher-vs-students': User, 'random-team': Dices }
 import { useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { sound } from '../audio/sound'
 import { gameById } from '../engine/catalog'
 import type { CompetitionMode, Difficulty, GameId, Team } from '../engine/types'
 import { MODE_INFO, makeTeams } from '../games/teams'
-import { PRESETS, useA11y } from '../state/a11y'
+import { useA11y } from '../state/a11y'
 import { useStore } from '../state/store'
 
 export function Setup() {
   const { gameId } = useParams<{ gameId: GameId }>()
   const nav = useNavigate()
   const { bundle, setSession } = useStore()
-  const { flags, presets, togglePreset } = useA11y()
+  const { flags } = useA11y()
   const game = gameId ? gameById(gameId) : undefined
   const [mode, setMode] = useState<CompetitionMode>(game?.category === 'adventure' ? 'cooperative' : 'teams')
   const [count, setCount] = useState(2)
@@ -43,12 +48,15 @@ export function Setup() {
         <div>
           <p className="eyebrow">إعداد اللعبة</p>
           <h1>
-            <span aria-hidden>{game.icon}</span> {game.name}
+            <span className="reco-ic" style={{ background: GAME_VISUAL[game.id].color, display: 'inline-grid', verticalAlign: 'middle' }} aria-hidden>
+              <GameBadge id={game.id} size={22} />
+            </span>{' '}
+            {game.name}
           </h1>
           <p className="lead">{game.tagline}</p>
         </div>
         <Link to="/games" className="btn btn-ghost">
-          → كل الألعاب
+          ألعاب الدرس
         </Link>
       </div>
 
@@ -59,7 +67,10 @@ export function Setup() {
             {(Object.keys(MODE_INFO) as CompetitionMode[]).map((m) => (
               <button key={m} type="button" role="radio" aria-checked={mode === m} className={`mode-card ${mode === m ? 'on' : ''}`} onClick={() => (setMode(m), sound.play('select'))}>
                 <span className="mode-icon" aria-hidden>
-                  {MODE_INFO[m].icon}
+                  {(() => {
+                    const I = MODE_ICON[m]
+                    return <I size={24} />
+                  })()}
                 </span>
                 <strong>{MODE_INFO[m].name}</strong>
                 <span>{MODE_INFO[m].desc}</span>
@@ -149,20 +160,12 @@ export function Setup() {
             ))}
           </ul>
 
-          <h2>4. إعدادات إمكانية الوصول</h2>
-          <div className="preset-chips">
-            {PRESETS.map((p) => (
-              <button key={p.id} type="button" className={`btn btn-chip ${presets.includes(p.id) ? 'on' : ''}`} aria-pressed={presets.includes(p.id)} onClick={() => togglePreset(p.id)} title={p.desc}>
-                {p.icon} {p.name}
-              </button>
-            ))}
-          </div>
         </section>
       </div>
 
       <div className="start-bar">
         <button type="button" className="btn btn-primary btn-xl" onClick={start}>
-          ▶ ابدأ اللعب على الشاشة
+          <Play size={20} /> ابدأ اللعب على الشاشة
         </button>
       </div>
     </div>
