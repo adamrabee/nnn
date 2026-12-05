@@ -1,3 +1,4 @@
+import { Crown, Disc3, RotateCcw, Star, Upload, UserPen } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sound } from '../audio/sound'
@@ -11,10 +12,10 @@ import { useStore } from '../state/store'
 
 // The class list stays on this device only (localStorage) — it is never uploaded.
 // Points live for this browser tab only (sessionStorage).
-const ROSTER_KEY = 'droos:roster'
+export const ROSTER_KEY = 'droos:roster'
 const SCORE_KEY = 'droos:wheel-scores'
 
-const SEG_COLORS = ['#102a56', '#1d4ed8', '#0f766e', '#b45309', '#334155', '#0369a1', '#4338ca', '#15803d']
+const SEG_COLORS = ['#635bdb', '#2aa588', '#e08a12', '#d1557a', '#1d8fb8', '#8c5bd6', '#c2541a', '#475073']
 
 function load<T>(storage: Storage, key: string, fallback: T): T {
   try {
@@ -32,19 +33,19 @@ interface Score {
 
 type Question = { kind: 'mcq'; q: ChoiceQuestion } | { kind: 'tf'; q: TrueFalseItem }
 
-function RosterEditor({ names, onSave, onClose }: { names: string[]; onSave: (n: string[]) => void; onClose: () => void }) {
+export function RosterEditor({ names, onSave, onClose }: { names: string[]; onSave: (n: string[]) => void; onClose: () => void }) {
   const [text, setText] = useState(names.join('\n'))
   const [msg, setMsg] = useState('')
   const parsed = parseNames(text)
   return (
     <div className="drawer-backdrop" onClick={onClose}>
       <div className="modal modal-wide" role="dialog" aria-modal="true" aria-label="أسماء الطلاب" onClick={(e) => e.stopPropagation()}>
-        <h2>👩‍🎓 أسماء الطلاب</h2>
+        <h2>أسماء الطلاب</h2>
         <p className="muted">اكتب اسمًا في كل سطر، أو الصق عمود الأسماء من Excel، أو ارفع ملف .txt / .csv. تُحفظ الأسماء على هذا الجهاز فقط ولا تُرفع إلى أي خادم.</p>
         <textarea rows={10} value={text} onChange={(e) => setText(e.target.value)} placeholder={'أحمد\nسارة\nيوسف\n…'} aria-label="الأسماء" />
         <div className="row">
           <label className="btn btn-soft file-btn">
-            📄 رفع ملف أسماء
+            <Upload size={18} /> رفع ملف أسماء
             <input
               type="file"
               accept=".txt,.csv,text/plain,text/csv"
@@ -181,7 +182,7 @@ export function Wheel() {
         <div className="roster-head">
           <h2>الطلاب ({names.length})</h2>
           <button type="button" className="btn btn-soft btn-sm" onClick={() => setEditing(true)}>
-            ✏️ الأسماء
+            <UserPen size={16} /> الأسماء
           </button>
         </div>
         {names.length === 0 ? (
@@ -193,10 +194,10 @@ export function Wheel() {
               return (
                 <li key={n} className={`${n === current ? 'current' : ''} ${noRepeat && picked.includes(n) && n !== current ? 'done' : ''}`}>
                   <span className="roster-name">
-                    {sc.points > 0 && sc.points === best && <span aria-label="الأعلى نقاطًا">👑 </span>}
+                    {sc.points > 0 && sc.points === best && <Crown size={14} className="crown" aria-label="الأعلى نقاطًا" />}
                     {n}
                   </span>
-                  <span className="roster-stars">{sc.stars > 0 ? `⭐${sc.stars}` : ''}</span>
+                  <span className="roster-stars">{sc.stars > 0 ? <><Star size={13} /> {sc.stars}</> : ''}</span>
                   <span className="roster-points">{sc.points}</span>
                 </li>
               )
@@ -220,14 +221,14 @@ export function Wheel() {
               }
             }}
           >
-            ↺ تصفير النقاط
+            <RotateCcw size={16} /> تصفير النقاط
           </button>
         </div>
       </aside>
 
       <main className="wheel-main">
         <div className="wheel-top">
-          <h1>🎡 عجلة التحديات</h1>
+          <h1>عجلة الطلاب</h1>
           {bundle ? (
             <span className="muted">
               أسئلة درس: <strong>{bundle.lesson.title}</strong> · <Link to="/games">تغيير اللعبة</Link>
@@ -243,7 +244,7 @@ export function Wheel() {
           <div className="empty">
             <p>أضف أسماء الطلاب أولًا (مرة واحدة على هذا الجهاز).</p>
             <button type="button" className="btn btn-primary btn-lg" onClick={() => setEditing(true)}>
-              👩‍🎓 إضافة الأسماء
+              <UserPen size={18} /> إضافة الأسماء
             </button>
           </div>
         ) : (
@@ -282,14 +283,14 @@ export function Wheel() {
                     )
                   })}
                 </g>
-                <circle r="34" fill="#fff" stroke="#102a56" strokeWidth="4" />
-                <text textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill="#102a56" fontFamily="IBM Plex Sans Arabic, sans-serif">
-                  Droos
+                <circle r="34" fill="#fff" stroke="#635bdb" strokeWidth="4" />
+                <text textAnchor="middle" dominantBaseline="central" fontSize="13" fontWeight="700" fill="#635bdb" fontFamily="IBM Plex Sans Arabic, sans-serif">
+                  فطين
                 </text>
               </svg>
             </div>
             <button type="button" className="btn btn-primary btn-xl spin-btn" onClick={spin} disabled={spinning} autoFocus>
-              {spinning ? '…' : current ? '🎡 أدر مرة أخرى' : '🎡 أدر العجلة'}
+              <Disc3 size={20} /> {spinning ? 'تدور…' : current ? 'أدر مرة أخرى' : 'أدر العجلة'}
             </button>
           </div>
         )}
@@ -311,7 +312,7 @@ export function Wheel() {
                       if (ok) award(current, 10, true)
                     }}
                     onNext={spin}
-                    nextLabel="🎡 الطالب التالي"
+                    nextLabel="الطالب التالي ←"
                     extras={(ok) => <WheelBonus ok={ok} used={bonusUsed} onBonus={() => (award(current, 5, false), setBonusUsed(true), sound.play('star'))} />}
                   />
                 ) : (
@@ -323,7 +324,7 @@ export function Wheel() {
                       if (ok) award(current, 10, true)
                     }}
                     onNext={spin}
-                    nextLabel="🎡 الطالب التالي"
+                    nextLabel="الطالب التالي ←"
                     extras={(ok) => <WheelBonus ok={ok} used={bonusUsed} onBonus={() => (award(current, 5, false), setBonusUsed(true), sound.play('star'))} />}
                   />
                 )}
@@ -331,7 +332,7 @@ export function Wheel() {
             ) : (
               <div className="row center-row">
                 <button type="button" className="btn btn-primary" onClick={() => (award(current, 10, true), sound.play('correct'), setAnswered(true))} disabled={answered !== null}>
-                  ✔ أجاب إجابة صحيحة +10
+                  أجاب إجابة صحيحة +10
                 </button>
                 <button type="button" className="btn btn-soft" onClick={() => setAnswered(false)} disabled={answered !== null}>
                   محاولة جيدة
@@ -363,7 +364,7 @@ function WheelBonus({ ok, used, onBonus }: { ok: boolean; used: boolean; onBonus
   if (!ok) return <span className="muted">لا بأس — المحاولة جزء من التعلم.</span>
   return (
     <button type="button" className="btn btn-soft btn-sm" disabled={used} onClick={onBonus}>
-      💬 فسّر الإجابة +5
+      فسّر الإجابة +5
     </button>
   )
 }

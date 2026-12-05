@@ -1,3 +1,4 @@
+import { Cloud, Download, Save } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { sound } from '../audio/sound'
@@ -22,7 +23,7 @@ export function SaveToLibrary() {
     try {
       const b = saveLocal(bundle)
       if (b !== bundle) setBundle(b)
-      setMsg({ ok: true, text: '✔ حُفظ على هذا الجهاز — تجده في «مكتبة الدروس» حتى بدون إنترنت.' })
+      setMsg({ ok: true, text: 'حُفظ على هذا الجهاز — تجده في «مكتبة الدروس» حتى بدون إنترنت.' })
       sound.play('stage')
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
@@ -37,7 +38,7 @@ export function SaveToLibrary() {
       const next = { ...b, remoteId: id }
       setBundle(next)
       saveLocal(next)
-      setMsg({ ok: true, text: '✔ رُفع إلى المكتبة السحابية — يظهر على أي جهاز.' })
+      setMsg({ ok: true, text: 'رُفع إلى المكتبة السحابية — يظهر على أي جهاز.' })
       sound.play('stage')
     } catch (e) {
       setMsg({ ok: false, text: (e as Error).message })
@@ -50,19 +51,19 @@ export function SaveToLibrary() {
     <span className="save-wrap">
       <span className="row">
         <button type="button" className="btn btn-primary" onClick={saveHere}>
-          {saved ? '💾 حفظ التعديلات' : isSample(bundle) ? '💾 حفظ نسخة في دروسي' : '💾 حفظ على هذا الجهاز'}
+          <Save size={18} /> {saved ? 'حفظ التعديلات' : isSample(bundle) ? 'حفظ نسخة في دروسي' : 'حفظ على هذا الجهاز'}
         </button>
         <button type="button" className="btn btn-soft" onClick={() => downloadLessons([bundle])} title="ملف يمكن فتحه على جهاز الفصل عبر «استيراد»">
-          ⬇ تصدير ملف
+          <Download size={18} /> تصدير ملف
         </button>
         {cloudEnabled &&
           (session ? (
             <button type="button" className="btn btn-soft" onClick={upload} disabled={busy}>
-              {busy ? '… جارٍ الرفع' : bundle.remoteId ? '☁️ تحديث في السحابة' : '☁️ رفع إلى السحابة'}
+              <Cloud size={18} /> {busy ? 'جارٍ الرفع…' : bundle.remoteId ? 'تحديث في السحابة' : 'رفع إلى السحابة'}
             </button>
           ) : session === null ? (
             <Link to="/teacher" className="btn btn-ghost btn-sm">
-              ☁️ سجّل الدخول للمزامنة
+              <Cloud size={16} /> سجّل الدخول للمزامنة
             </Link>
           ) : null)}
       </span>

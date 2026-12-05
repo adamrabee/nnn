@@ -1,3 +1,4 @@
+import { BookOpen, ClipboardList, Gamepad2, Lightbulb, Medal, RotateCcw, Target, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { sound } from '../audio/sound'
@@ -32,7 +33,7 @@ export function End() {
       <Confetti show />
       <section className="winner">
         <span className="winner-trophy" aria-hidden>
-          🏆
+          <Trophy size={88} strokeWidth={1.6} />
         </span>
         {solo ? (
           <>
@@ -75,7 +76,7 @@ export function End() {
 
       <div className="end-grid">
         <section className="card">
-          <h2>🏅 إنجازات الفرق</h2>
+          <h2><Medal size={20} /> إنجازات الفرق</h2>
           {lastRun.teams.every((t) => t.badges.length === 0) ? (
             <p className="muted">كل محاولة كانت خطوة تعلّم!</p>
           ) : (
@@ -92,9 +93,9 @@ export function End() {
         </section>
 
         <section className="card">
-          <h2>📋 ملخص التحديات</h2>
+          <h2><ClipboardList size={20} /> ملخص التحديات</h2>
           <p>
-            {game.icon} {game.name}: <strong>{correct}</strong> إجابة صحيحة من أصل <strong>{total}</strong> تحدٍّ
+            {game.name}: <strong>{correct}</strong> إجابة صحيحة من أصل <strong>{total}</strong> تحدٍّ
           </p>
           <ul className="result-list">
             {lastRun.results.slice(0, 14).map((r, i) => (
@@ -106,7 +107,7 @@ export function End() {
         </section>
 
         <section className="card">
-          <h2>💡 أهم ما تعلمناه</h2>
+          <h2><Lightbulb size={20} /> أهم ما تعلمناه</h2>
           <ul className="learn-list">
             {bundle.content.keyLearnings.map((k, i) => (
               <li key={i}>{k}</li>
@@ -117,13 +118,13 @@ export function End() {
 
       {closing && (
         <section className="card closing">
-          <h2>🎯 سؤال ختامي للتأكد من الفهم</h2>
+          <h2><Target size={20} /> سؤال ختامي للتأكد من الفهم</h2>
           <TermsContext.Provider value={bundle.analysis.terms}>
             <GameSessionProvider initialTeams={lastRun.teams} mode="whole-class">
               <ChoiceBoard q={closing} onResult={() => {}} onNext={() => setClosingDone(true)} nextLabel="تم ✔" />
             </GameSessionProvider>
           </TermsContext.Provider>
-          {closingDone && <p className="center">شكرًا لكم! 🌟</p>}
+          {closingDone && <p className="center">شكرًا لكم!</p>}
         </section>
       )}
 
@@ -137,13 +138,13 @@ export function End() {
             nav('/play')
           }}
         >
-          ↺ العبوا مرة أخرى
+          <RotateCcw size={18} /> العبوا مرة أخرى
         </button>
         <Link to="/games" className="btn btn-soft btn-lg" onClick={() => setLastRun(null)}>
-          🎮 لعبة أخرى لنفس الدرس
+          <Gamepad2 size={18} /> لعبة أخرى لنفس الدرس
         </Link>
-        <Link to="/lesson" className="btn btn-ghost btn-lg" onClick={() => setLastRun(null)}>
-          ✍️ درس جديد
+        <Link to="/library" className="btn btn-ghost btn-lg" onClick={() => setLastRun(null)}>
+          <BookOpen size={18} /> مكتبتي
         </Link>
       </div>
     </div>

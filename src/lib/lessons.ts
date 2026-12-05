@@ -76,7 +76,7 @@ export function exportFile(bundles: LessonBundle[]): { name: string; text: strin
   })
   const date = new Date().toISOString().slice(0, 10)
   // ASCII file name: some browsers drop non-Latin download names and save a bare "download" file.
-  const name = bundles.length === 1 ? `droos-lesson-${date}.droos.json` : `droos-${bundles.length}-lessons-${date}.droos.json`
+  const name = bundles.length === 1 ? `fateen-lesson-${date}.droos.json` : `fateen-${bundles.length}-lessons-${date}.droos.json`
   return { name, text: JSON.stringify({ format: FORMAT, version: 1, exportedAt: new Date().toISOString(), lessons }, null, 1) }
 }
 
@@ -103,7 +103,7 @@ export function parseLessonFile(text: string): LessonBundle[] {
     throw new Error('الملف ليس ملف دروس صالحًا.')
   }
   const d = data as { format?: string; lessons?: unknown[] }
-  if (d?.format !== FORMAT || !Array.isArray(d.lessons)) throw new Error('هذا الملف ليس من تصدير منصة دروس.')
+  if (d?.format !== FORMAT || !Array.isArray(d.lessons)) throw new Error('هذا الملف ليس من تصدير منصة فطين.')
   const ok = d.lessons.filter((x): x is LessonBundle => {
     const b = x as LessonBundle
     return Boolean(b?.lesson?.id && b.lesson.title && typeof b.lesson.content === 'string' && b.analysis && b.content)

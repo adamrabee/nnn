@@ -31,10 +31,10 @@ function DiffSelect({ value, onChange }: { value: Difficulty; onChange: (d: Diff
   )
 }
 
-export function Review() {
+export function Review({ embedded = false }: { embedded?: boolean }) {
   const { bundle, updateContent } = useStore()
   const [tab, setTab] = useState<Tab>('mcq')
-  if (!bundle) return <Navigate to="/lesson" replace />
+  if (!bundle) return <Navigate to="/create" replace />
   const c = bundle.content
 
   function patch<K extends Tab>(key: K, id: string, change: Partial<GeneratedContent[K][number]>) {
@@ -68,20 +68,25 @@ export function Review() {
   const flagged = [...c.mcq, ...c.trueFalse, ...c.mistakes].filter((x) => x.needsReview).length
 
   return (
-    <div className="page review-page">
-      <div className="page-head">
-        <div>
-          <h1>✏️ مراجعة المحتوى وتعديله</h1>
-          <p className="lead">كل ما يظهر في الألعاب موجود هنا. عدّل أي نص، أو احذف ما لا يناسب، قبل تشغيل اللعبة. التغييرات تُحفظ تلقائيًا.</p>
-          {flagged > 0 && <p className="badge badge-warn">⚠️ {flagged} عنصرًا يحتاج مراجعة (لم نجد له جملة مطابقة في الدرس)</p>}
+    <div className={embedded ? 'review-page review-embedded' : 'page review-page'}>
+      {embedded ? (
+        flagged > 0 && <p className="note">{flagged} عنصرًا يحتاج مراجعة (لم نجد له جملة مطابقة في الدرس).</p>
+      ) : (
+        <div className="ph">
+          <div>
+            <p className="eyebrow">مراجعة المحتوى</p>
+            <h1>الأسئلة والأنشطة</h1>
+            <p className="lead">كل ما يظهر في الألعاب موجود هنا. عدّل أي نص أو احذف ما لا يناسب قبل اللعب — التغييرات تُحفظ تلقائيًا.</p>
+            {flagged > 0 && <p className="note">{flagged} عنصرًا يحتاج مراجعة (لم نجد له جملة مطابقة في الدرس).</p>}
+          </div>
+          <div className="ph-actions">
+            <SaveToLibrary />
+            <Link to="/games" className="btn btn-soft">
+              العودة إلى الألعاب
+            </Link>
+          </div>
         </div>
-        <div className="row">
-          <SaveToLibrary />
-          <Link to="/games" className="btn btn-soft">
-            تم — العودة إلى الألعاب ←
-          </Link>
-        </div>
-      </div>
+      )}
 
       <div className="tabs" role="tablist">
         {TABS.map((t) => (
