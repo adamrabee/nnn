@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { iconFor, uid } from '../engine/arabic'
 import { LETTERS } from '../engine/generate'
 import type { ChoiceQuestion, Difficulty, GeneratedContent, PairItem, TrueFalseItem } from '../engine/types'
+import { SaveToLibrary } from '../components/SaveToLibrary'
 import { useStore } from '../state/store'
 
 type Tab = 'mcq' | 'trueFalse' | 'mistakes' | 'scramble' | 'pairs' | 'sequences'
@@ -74,9 +75,12 @@ export function Review() {
           <p className="lead">كل ما يظهر في الألعاب موجود هنا. عدّل أي نص، أو احذف ما لا يناسب، قبل تشغيل اللعبة. التغييرات تُحفظ تلقائيًا.</p>
           {flagged > 0 && <p className="badge badge-warn">⚠️ {flagged} عنصرًا يحتاج مراجعة (لم نجد له جملة مطابقة في الدرس)</p>}
         </div>
-        <Link to="/games" className="btn btn-primary">
-          تم — العودة إلى الألعاب ←
-        </Link>
+        <div className="row">
+          <SaveToLibrary />
+          <Link to="/games" className="btn btn-soft">
+            تم — العودة إلى الألعاب ←
+          </Link>
+        </div>
       </div>
 
       <div className="tabs" role="tablist">

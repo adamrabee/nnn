@@ -1,22 +1,51 @@
-import { createClient, type Session } from '@supabase/supabase-js'
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 
-// The publishable key is meant for browsers; row level security on the
-// `lessons` table decides who may write. Override both with Vite env vars.
-const url = import.meta.env.VITE_SUPABASE_URL || 'https://vtoyklhfkrszbwoddwvz.supabase.co'
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_MHEdCyty4jSIGErEU2ILMA_a2ilunEU'
+// Cloud sync is OPTIONAL. It is enabled only when both variables are set at build time
+// (e.g. in Vercel → Project → Settings → Environment Variables). Without them the
+// platform runs fully on the device: local library + file export/import.
+const url = (import.meta.env.VITE_SUPABASE_URL as string | undefined)?.trim()
+const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string | undefined)?.trim()
 
-export const supabase = createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, storageKey: 'droos-auth' },
-})
+export const cloudEnabled = Boolean(url && key)
 
-/** Current teacher session (null when signed out, undefined while loading). */
+const TIMEOUT_MS = 6000
+
+/** Fails fast on slow/unreachable networks instead of hanging the classroom screen. */
+const timeoutFetch: typeof fetch = (input, init) => {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+  init?.signal?.addEventListener('abort', () => ctrl.abort())
+  return fetch(input, { ...init, signal: ctrl.signal }).finally(() => clearTimeout(timer))
+}
+
+export const supabase: SupabaseClient | null = cloudEnabled
+  ? createClient(url!, key!, {
+      auth: { persistSession: true, autoRefreshToken: true, storageKey: 'droos-auth' },
+      global: { fetch: timeoutFetch },
+    })
+  : null
+
+/** Current teacher session: null when signed out or cloud disabled, undefined while loading. */
 export function useSession(): Session | null | undefined {
-  const [session, setSession] = useState<Session | null | undefined>(undefined)
+  const [session, setSession] = useState<Session | null | undefined>(supabase ? undefined : null)
   useEffect(() => {
+    if (!supabase) return
     void supabase.auth.getSession().then(({ data }) => setSession(data.session))
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s))
     return () => data.subscription.unsubscribe()
   }, [])
   return session
+}
+
+/** Turns network/auth errors into short Arabic messages for teachers. */
+export function arabicError(e: unknown): string {
+  const m = e instanceof Error ? e.message : String(e)
+  if (/failed to fetch|network|abort|timeout|load failed/i.test(m)) return 'تعذّر الاتصال بالخادم. تحقق من الإنترنت، فالدروس المحفوظة على هذا الجهاز تعمل بدون اتصال.'
+  if (/invalid login/i.test(m)) return 'البريد أو كلمة المرور غير صحيحة.'
+  if (/already registered/i.test(m)) return 'هذا البريد مسجّل بالفعل، سجّل الدخول.'
+  if (/at least 6/i.test(m)) return 'كلمة المرور يجب أن تكون 6 أحرف على الأقل.'
+  if (/email not confirmed/i.test(m)) return 'لم يتم تأكيد البريد بعد. افتح رسالة التأكيد ثم سجّل الدخول.'
+  if (/row-level security|permission|jwt/i.test(m)) return 'لا تملك صلاحية تعديل هذا الدرس. سجّل الدخول بحساب صاحبه.'
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى.'
 }

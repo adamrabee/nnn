@@ -2806,3 +2806,12 @@ textarea:focus {
   .lib-hero-actions, .search { width: 100%; min-width: 0; }
   .cw-cell, .ws-cell { width: 1.9em; height: 1.9em; font-size: 1em; }
 }
+
+/* ROOS 3.0 — local library cards with actions */
+.lesson-card { padding: 0; cursor: default; }
+.lesson-card-open { font: inherit; color: inherit; text-align: start; background: none; border: 0; cursor: pointer; display: flex; flex-direction: column; gap: 0.25rem; padding: 1.2rem 1.3rem 0.9rem; flex: 1; width: 100%; border-radius: var(--radius-lg); }
+.lesson-card-actions { display: flex; gap: 0.3rem; padding: 0 0.9rem 0.7rem; justify-content: flex-end; }
+.lesson-card-actions .btn { min-height: 40px; }
+.section-head { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+.section-head h2 { margin: 0; }
+.save-wrap .row { gap: 0.5rem; }

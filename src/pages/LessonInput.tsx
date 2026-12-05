@@ -26,7 +26,10 @@ export const PIPELINE = [
 export function LessonInput() {
   const nav = useNavigate()
   const { bundle, setBundle } = useStore()
-  const [lesson, setLesson] = useState<Lesson>(() => bundle?.lesson ?? { id: uid('lesson'), title: '', subject: SUBJECTS[0], grade: GRADES[3], content: '' })
+  // A sample lesson is read-only: editing starts the teacher's own lesson with a new id.
+  const [lesson, setLesson] = useState<Lesson>(() =>
+    bundle && !bundle.lesson.id.startsWith('sample-') ? bundle.lesson : { id: uid('lesson'), title: '', subject: SUBJECTS[0], grade: GRADES[3], content: '' },
+  )
   const [mode, setMode] = useState<'local' | 'ai'>('local')
   const [ai, setAi] = useState<AiStatus>({ ai: false, model: null })
   const [busy, setBusy] = useState(false)

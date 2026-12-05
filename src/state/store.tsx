@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import type { GeneratedContent, Lesson, LessonAnalysis, SessionConfig, Team } from '../engine/types'
 import { ensureContent } from '../engine/generate'
 import type { ResultEntry } from '../games/session'
+import { isSavedLocally, saveLocal } from '../lib/lessons'
 
 export interface RunResult {
   teams: Team[]
@@ -57,6 +58,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       else localStorage.removeItem(KEY)
     } catch {
       /* ignore */
+    }
+    // A lesson already saved on this device keeps its saved copy in sync with every edit.
+    try {
+      if (bundle && isSavedLocally(bundle.lesson.id)) saveLocal(bundle)
+    } catch {
+      /* storage full: the explicit save button reports it */
     }
   }, [bundle])
 
